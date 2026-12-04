@@ -17,7 +17,7 @@ Hra pro iPad, ve které se dítě učí vlajky všech 197 států světa po kont
 - Potom hra zkouší oba směry: vlajka → stát a stát → vlajka, vždy ze čtyř možností.
 - **Hlavní města:** stejný postup jako u vlajek, oba směry (stát → město a město → stát). Nejdřív přicházejí státy, jejichž vlajku hráč už zná.
 - **Podobné vlajky:** trénink vlajek, které si lidé pletou. Po chybě hra ukáže obě vlajky vedle sebe.
-- Album ukazuje, které vlajky dítě umí. Barevná vlajka znamená umí, zlatý rámeček znamená umí na jistotu.
+- Album ukazuje pokrok: barevná vlajka znamená poznáš (aspoň jednou správně v obou směrech), zelená fajfka umíš (správně i v dalších dnech, nejdřív za 5 dní), zlatý rámeček umíš na jistotu (i po 14 dnech).
 
 ## Vrstva učení
 
