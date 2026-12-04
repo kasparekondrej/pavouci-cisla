@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Vlajky světa">
+<title>Vlajky světa</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--bg:#F4F1EA;--card:#fff;--line:rgba(0,0,0,.14);--ink:#1F1E1D;--ink2:#5F5E5A;--mute:#A9A69D;--acc:#2F6FB8;--acc-bg:#E4EEFA;--ok:#2E8B57;--ok-bg:#E3F4EA;--bad:#C2452D;--bad-bg:#FBE7E2;--gold:#C9952B;--gold-bg:#FBF1DC;--r:18px;--pad:16px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{height:100dvh;overflow:hidden;padding:max(12px,env(safe-area-inset-top)) max(var(--pad),env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(var(--pad),env(safe-area-inset-left));display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{font-family:inherit;color:inherit;cursor:pointer;border:none;background:none;padding:0}
+#app{max-width:1100px;width:100%;margin:0 auto;height:100%;display:flex;flex-direction:column;min-height:0}
+header{display:flex;align-items:center;gap:10px;flex:0 0 auto;margin-bottom:12px}
+.who{display:flex;align-items:center;gap:8px;font-size:22px;font-weight:800;flex:1;min-width:0;text-align:left}
+.who .dot{width:34px;height:34px;border-radius:99px;display:grid;place-items:center;color:#fff;font-size:17px;flex:0 0 auto}
+.who span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{display:flex;align-items:center;gap:5px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-weight:700;font-size:18px;white-space:nowrap}
+.pill svg{width:22px;height:22px}
+.icon-btn{width:46px;height:46px;flex:0 0 auto;border-radius:99px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center}
+.icon-btn svg{width:24px;height:24px}
+.holding{transform:scale(1.15);transition:transform 1.2s linear;background:var(--acc-bg)}
+main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.scroll{overflow:auto;min-height:0;flex:1;display:flex;flex-direction:column;gap:14px;padding-bottom:10px}
+.flagbox{aspect-ratio:4/3;background:#fff;border-radius:10px;box-shadow:0 0 0 1px var(--line),0 4px 14px rgba(0,0,0,.08);overflow:hidden;flex:0 0 auto}
+.flagbox img{display:block;width:100%;height:100%;object-fit:cover}
+h3{margin:4px 0 0;font-size:20px}
+/* výběr hráče */
+.players{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+.players h2{font-size:34px;margin:0 0 6px}
+.plist{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;width:100%;max-width:760px}
+.pbtn{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;font-size:26px;font-weight:800}
+.pbtn .dot{width:84px;height:84px;border-radius:99px;display:grid;place-items:center;color:#fff;font-size:40px}
+.pbtn small{font-size:15px;color:var(--ink2);font-weight:600}
+/* domů */
+.chal{background:var(--acc);color:#fff;border-radius:var(--r);padding:18px 20px;display:flex;align-items:center;gap:16px;text-align:left;width:100%}
+.chal .t{flex:1}
+.chal h2{margin:0;font-size:26px}
+.chal p{margin:4px 0 0;font-size:17px;color:#E4EEFA}
+.chal .go{background:#fff;color:var(--acc);border-radius:14px;padding:12px 18px;font-weight:800;font-size:19px;white-space:nowrap}
+.chal.done{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.chal.done p{color:var(--ink2)}
+.quests{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 18px;display:flex;flex-direction:column;gap:10px}
+.quest{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:10px;font-size:18px}
+.quest .ck{width:28px;height:28px;border-radius:99px;border:2px solid var(--line);display:grid;place-items:center}
+.quest.ok .ck{background:var(--ok);border-color:var(--ok)}
+.quest.ok .lbl{color:var(--ink2);text-decoration:line-through}
+.quest .n{color:var(--ink2);font-weight:700;font-size:16px}
+.quest .bar{grid-column:2/4}
+.modes{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.mode{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;text-align:left;display:flex;gap:14px;align-items:center;min-height:96px}
+.mode .ic{width:54px;height:54px;border-radius:14px;display:grid;place-items:center;flex:0 0 auto}
+.mode .ic svg{width:30px;height:30px}
+.mode b{display:block;font-size:20px}
+.mode span{color:var(--ink2);font-size:15px}
+.home{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;text-align:left;display:flex;flex-direction:column;gap:10px}
+.tile h2{margin:0;font-size:24px}
+.tile .sub{color:var(--ink2);font-size:16px}
+.tile .flags{display:flex;gap:6px}
+.tile .flags .flagbox{width:56px;border-radius:5px}
+.bar{height:10px;background:#ECE9E1;border-radius:99px;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.tile.world{background:var(--acc);color:#fff;border-color:var(--acc)}
+.tile.world .sub{color:#E4EEFA}
+.badge{display:inline-flex;align-items:center;gap:4px;color:var(--gold);font-weight:700}
+.badge svg{width:20px;height:20px}
+.row{display:flex;gap:12px;margin-top:14px;flex:0 0 auto;flex-wrap:wrap;justify-content:center}
+.btn{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 22px;font-size:20px;font-weight:600}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+/* otázka */
+.top{display:flex;align-items:center;gap:10px;flex:0 0 auto;margin-bottom:12px}
+.prog{flex:1;height:12px;background:#ECE9E1;border-radius:99px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--acc);border-radius:99px;transition:width .3s}
+.q{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:12px}
+.prompt{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;min-height:0}
+.prompt .flagbox{height:min(34vh,330px);width:auto;max-width:100%}
+.prompt .flagbox.sm{height:min(18vh,150px)}
+.prompt .name{font-size:clamp(30px,6vw,56px);font-weight:800;text-align:center;line-height:1.1}
+.hint{text-align:center;color:var(--ink2);font-size:18px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start}
+.opt{background:var(--card);border:2px solid var(--line);border-radius:16px;min-height:86px;font-size:clamp(18px,2.6vw,26px);font-weight:600;padding:10px 12px;line-height:1.15;transition:transform .08s}
+.opt:active{transform:scale(.98)}
+.opt.fl{padding:8px}
+.opt.fl .flagbox{width:100%;max-height:22vh;margin:0 auto;box-shadow:0 0 0 1px var(--line)}
+.opt.ok{border-color:var(--ok);background:var(--ok-bg)}
+.opt.bad{border-color:var(--bad);background:var(--bad-bg)}
+.opt.dim{opacity:.4}
+.fb{min-height:64px;border-radius:14px;padding:10px 14px;font-size:19px;display:flex;align-items:center;gap:12px;visibility:hidden}
+.fb.on{visibility:visible}
+.fb.ok{background:var(--ok-bg)}
+.fb.bad{background:var(--bad-bg)}
+.fb .t{flex:1}
+.fb .vs{display:flex;gap:8px;align-items:center}
+.fb .vs .flagbox{width:62px;border-radius:5px}
+.fb .vs .x{font-size:13px;color:var(--ink2);text-align:center}
+.fb .btn{padding:10px 18px}
+.timer{font-weight:800;font-variant-numeric:tabular-nums;min-width:56px;text-align:right;font-size:18px}
+/* kartička */
+.cardv{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;min-height:0}
+.cardv .new{color:var(--acc);font-weight:700;font-size:17px;letter-spacing:.06em;text-transform:uppercase}
+.cardv .flagbox{height:min(36vh,340px);max-width:100%}
+.cardv .flagbox.sm{height:min(20vh,160px)}
+.cardv h2{font-size:clamp(32px,6vw,58px);margin:0;line-height:1.05}
+.cardv .cap{font-size:24px;color:var(--ink2)}
+.cardv .cap b{color:var(--ink)}
+.cardv .capbig{font-size:clamp(30px,5vw,48px);font-weight:800;color:var(--acc)}
+/* album */
+.tabs{display:flex;gap:8px;overflow-x:auto;flex:1;padding-bottom:2px}
+.tab{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:10px 16px;font-size:17px;font-weight:600;white-space:nowrap}
+.tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.album{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px;overflow:auto;align-content:start;padding:2px 2px 12px;min-height:0}
+.al{display:flex;flex-direction:column;gap:6px;align-items:stretch;font-size:14px;color:var(--ink2);text-align:center;position:relative}
+.al .flagbox{border-radius:6px}
+.al.unseen .flagbox img{filter:grayscale(1) brightness(1.15);opacity:.18}
+.al.learn .flagbox img{filter:grayscale(.75);opacity:.6}
+.al.proven .flagbox{box-shadow:0 0 0 3px var(--gold)}
+.al .star{position:absolute;right:-6px;top:-8px;width:26px;height:26px}
+/* konec */
+.end{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;overflow:auto;min-height:0}
+.end h2{font-size:40px;margin:0}
+.end .big{font-size:21px;color:var(--ink2)}
+.end .score{font-size:64px;font-weight:900;color:var(--acc);line-height:1}
+.end .mini{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:640px}
+.end .mini .flagbox{width:60px;border-radius:5px}
+.end .sq{font-size:30px;letter-spacing:2px}
+/* žebříček */
+.board{display:flex;flex-direction:column;gap:10px}
+.brow{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px;display:grid;grid-template-columns:34px 44px 1fr auto;align-items:center;gap:12px}
+.brow .pos{font-size:24px;font-weight:900;color:var(--mute);text-align:center}
+.brow.first{border-color:var(--gold);background:var(--gold-bg)}
+.brow.first .pos{color:var(--gold)}
+.brow .dot{width:44px;height:44px;border-radius:99px;display:grid;place-items:center;color:#fff;font-size:21px;font-weight:800}
+.brow b{font-size:20px}
+.brow small{display:block;color:var(--ink2);font-size:15px;margin-top:2px}
+.brow .pts{font-size:26px;font-weight:900;text-align:right}
+.brow .pts small{font-size:13px;font-weight:600}
+.note{color:var(--ink2);font-size:15px;margin:0}
+/* rodič */
+.par section{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
+.par h2{margin:0 0 10px;font-size:20px}
+.par table{width:100%;border-collapse:collapse;font-size:16px}
+.par td,.par th{padding:7px 4px;text-align:right;border-bottom:1px solid #EEE}
+.par td:first-child,.par th:first-child{text-align:left}
+.par th{color:var(--ink2);font-weight:600;font-size:14px}
+.pairs{display:flex;flex-direction:column;gap:8px}
+.pair{display:flex;align-items:center;gap:8px;font-size:16px;flex-wrap:wrap}
+.pair .flagbox{width:44px;border-radius:4px}
+.days{display:flex;gap:8px;align-items:flex-end;height:120px}
+.days div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:13px;color:var(--ink2);gap:4px}
+.days i{display:block;width:100%;background:var(--acc);border-radius:6px 6px 0 0;min-height:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;flex-wrap:wrap}
+.seg button{padding:10px 14px;font-size:16px;font-weight:600}
+.seg button.on{background:var(--ink);color:#fff}
+.set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0;font-size:17px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;top:max(16px,env(safe-area-inset-top));transform:translate(-50%,-140%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:14px;font-size:18px;font-weight:700;transition:transform .35s;z-index:9;display:flex;gap:8px;align-items:center;max-width:90vw}
+.toast.on{transform:translate(-50%,0)}
+.toast svg{width:22px;height:22px}
+/* iPad na šířku */
+@media (orientation:landscape) and (min-height:600px){
+  .q{grid-template-columns:1.1fr 1fr;grid-template-rows:1fr auto;column-gap:24px}
+  .q .opts{grid-row:1;grid-column:2;align-content:center}
+  .q .prompt{grid-row:1;grid-column:1}
+  .q .fb{grid-column:1/3}
+  .prompt .flagbox{height:auto;width:100%;max-width:calc(52vh*4/3)}
+  .prompt .flagbox.sm{max-width:calc(26vh*4/3)}
+  .opt{min-height:96px}
+  .opt.fl .flagbox{max-height:20vh;width:auto;height:20vh}
+}
+/* telefon na výšku */
+@media (max-width:600px){
+  :root{--pad:12px;--r:16px}
+  header{gap:6px;margin-bottom:10px}
+  .who{font-size:18px}.who .dot{width:30px;height:30px;font-size:15px}
+  .pill{font-size:15px;padding:5px 9px}.pill svg{width:18px;height:18px}
+  .icon-btn{width:40px;height:40px}.icon-btn svg{width:21px;height:21px}
+  .players h2{font-size:28px}
+  .plist{grid-template-columns:1fr;gap:10px}
+  .pbtn{flex-direction:row;padding:14px 18px;font-size:22px;gap:14px}
+  .pbtn .dot{width:56px;height:56px;font-size:26px}
+  .pbtn small{margin-left:auto}
+  .chal{padding:14px 16px;gap:10px}.chal h2{font-size:21px}.chal p{font-size:15px}.chal .go{padding:10px 12px;font-size:16px}
+  .quest{font-size:16px}
+  .modes{grid-template-columns:1fr 1fr;gap:10px}
+  .mode{flex-direction:column;align-items:flex-start;gap:8px;padding:12px;min-height:0}
+  .mode .ic{width:44px;height:44px}.mode .ic svg{width:24px;height:24px}
+  .mode b{font-size:17px}.mode span{font-size:13px}
+  .home{grid-template-columns:1fr;gap:10px}
+  .tile{padding:14px;gap:8px;flex-direction:column}
+  .tile h2{font-size:20px}.tile .flags .flagbox{width:44px}
+  .prompt .flagbox{height:min(27vh,260px)}
+  .prompt .name{font-size:32px}
+  .hint{font-size:16px}
+  .opts{gap:8px}
+  .opt{min-height:64px;font-size:17px;border-radius:14px}
+  .opt.fl .flagbox{max-height:15vh}
+  .fb{font-size:16px;padding:8px 10px;min-height:56px;gap:8px}
+  .fb .vs .flagbox{width:46px}
+  .fb .btn{padding:9px 14px;font-size:17px}
+  .cardv .flagbox{height:min(28vh,240px)}
+  .cardv .flagbox.sm{height:min(18vh,150px)}
+  .prompt .flagbox.sm{height:min(16vh,140px)}
+  .cardv .cap{font-size:19px}
+  .btn{font-size:17px;padding:12px 16px}
+  .album{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px}
+  .al{font-size:12px}
+  .end h2{font-size:30px}.end .score{font-size:52px}.end .big{font-size:18px}.end .mini .flagbox{width:46px}
+  .brow{grid-template-columns:26px 38px 1fr auto;padding:10px 12px;gap:10px}
+  .brow .dot{width:38px;height:38px;font-size:18px}.brow b{font-size:17px}.brow .pts{font-size:21px}
+}
+/* telefon na šířku */
+@media (orientation:landscape) and (max-height:599px){
+  :root{--pad:12px}
+  header{margin-bottom:6px}
+  .who{font-size:18px}.icon-btn{width:38px;height:38px}.pill{font-size:15px;padding:4px 9px}
+  .top{margin-bottom:6px}
+  .q{grid-template-columns:1fr 1fr;grid-template-rows:1fr auto;column-gap:14px;gap:8px}
+  .q .opts{grid-row:1;grid-column:2;align-content:center;gap:8px}
+  .q .prompt{grid-row:1;grid-column:1}
+  .q .fb{grid-column:1/3;min-height:48px;padding:6px 10px;font-size:15px}
+  .prompt .flagbox{height:auto;width:100%;max-width:calc(46vh*4/3)}
+  .prompt .flagbox.sm{max-width:calc(24vh*4/3)}
+  .prompt .name{font-size:28px}.hint{font-size:14px}
+  .opt{min-height:54px;font-size:16px}
+  .opt.fl .flagbox{height:18vh;width:auto;max-height:18vh}
+  .fb .vs .flagbox{width:40px}.fb .btn{padding:8px 14px;font-size:16px}
+  .cardv{gap:8px}.cardv .flagbox{height:36vh}.cardv h2{font-size:30px}.cardv .cap{font-size:17px}
+  .cardv .row{margin-top:4px}
+  .plist{grid-template-columns:repeat(3,1fr)}.pbtn{padding:12px}.pbtn .dot{width:54px;height:54px;font-size:26px}
+  .players h2{font-size:24px}
+}
+</style></head><body>
+<div id="app">
+<header id="hdr">
+  <button class="who" id="who" aria-label="Změnit hráče"><span class="dot" id="wdot"></span><span id="wname">Vlajky světa</span></button>
+  <div class="pill" title="Dny v řadě"><svg viewBox="0 0 24 24" fill="#E07A2E" aria-hidden="true"><path d="M12 2c1 3-1 5-1 7 0 1.5 1 2.5 2 2.5 1.6 0 2.5-1.5 2-3.5 2.5 2 4 4.6 4 7.5A7 7 0 015 15.5C5 11 9 8.5 12 2z"/></svg><span id="streak">0</span></div>
+  <div class="pill" title="Body tento týden"><svg viewBox="0 0 24 24" fill="#E8B43A" aria-hidden="true"><path d="M12 2l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z"/></svg><span id="pts">0</span></div>
+  <button class="icon-btn" id="gear" aria-label="Pro rodiče, podržet"><svg viewBox="0 0 24 24" fill="none" stroke="#5F5E5A" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
+</header>
+<main id="main"></main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="data.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const BY={};COUNTRIES.forEach(x=>BY[x.id]=x);
+const CNAME=Object.fromEntries(CONT);CNAME.W='Celý svět';
+const SIM={};SIMILAR.forEach(g=>g.forEach(a=>{SIM[a]=SIM[a]||new Set();g.forEach(b=>{if(a!==b)SIM[a].add(b)})}));
+const SIMIDS=[...new Set(SIMILAR.flat())];
+// Pořadí nových vlajek: nejdřív státy, které děti znají z okolí a ze zpráv.
+const FIRST='cz sk de at pl fr it es gb hu hr ch nl be se no dk fi ie pt gr ua ru tr us ca mx br ar jp cn in au nz eg za ke ma kr th vn id is si rs ro bg'.split(' ');
+const rank=id=>{const i=FIRST.indexOf(id);return i<0?100+((id.charCodeAt(0)*31+id.charCodeAt(1)*7)%97):i};
+const INTERVAL={3:3,4:7,5:30};
+const PAIR={f:'n',n:'f',c:'k',k:'c'};
+const MODES={flag:{dirs:['f','n'],card:'Nová vlajka'},cap:{dirs:['c','k'],card:'Nové hlavní město'}};
+const STAR='<svg viewBox="0 0 24 24" fill="#E8B43A" aria-hidden="true"><path d="M12 2l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z"/></svg>';
+const CHECK='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+const BACK='<svg viewBox="0 0 24 24" fill="none" stroke="#5F5E5A" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+
+/* ---------- hráči a uložení ---------- */
+const PK='vlajky-hraci';
+let P={list:[{id:'kristyna',name:'Kristýna',col:'#C9457A'},{id:'klaudy',name:'Klaudy',col:'#2E8B57'},{id:'ondrej',name:'Ondřej',col:'#2F6FB8'}],cur:null};
+try{const s=JSON.parse(localStorage.getItem(PK)||'null');if(s&&Array.isArray(s.list))P=s}catch(e){}
+const saveP=()=>{try{localStorage.setItem(PK,JSON.stringify(P))}catch(e){}};
+let OFF=+(localStorage.getItem('vlajky-off')||0);
+const today=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5)+OFF;
+const weekStart=d=>d-((d+3)%7);
+const newG=()=>({v:2,it:{},conf:{},days:{},streak:{last:-9,n:0,best:0},pts:{},ch:{},td:{},snd:1,len:20});
+function loadG(pid){try{const s=JSON.parse(localStorage.getItem('vlajky2:'+pid)||'null');if(s&&s.v===2)return Object.assign(newG(),s)}catch(e){}return newG()}
+let G=newG(),ME=null;
+const save=()=>{if(ME)try{localStorage.setItem('vlajky2:'+ME.id,JSON.stringify(G))}catch(e){}};
+function usePlayer(pid){ME=P.list.find(p=>p.id===pid);P.cur=pid;saveP();G=loadG(pid);hud()}
+
+const get=(id,d,g=G)=>(g.it[id]&&g.it[id][d])||null;
+function st(id,d){const it=G.it[id]||(G.it[id]={});return it[d]||(it[d]={s:0,due:0,lc:-1,lw:-1,s4:-1})}
+const lvl=(id,mode='flag',g=G)=>Math.min(...MODES[mode].dirs.map(d=>{const o=get(id,d,g);return o?o.s:0}));
+const seen=(id,mode='flag',g=G)=>{const o=get(id,MODES[mode].dirs[0],g);return !!(o&&o.s>0)};
+const shuffle=(a,r=Math.random)=>{for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const flagImg=(id,cls,lazy)=>`<div class="flagbox${cls?' '+cls:''}"><img src="flags/${id}.svg" alt="" draggable="false"${lazy?' loading="lazy"':''}></div>`;
+const initial=p=>esc(p.name.trim().charAt(0).toUpperCase());
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+let voice=null;
+function pickVoice(){const v=speechSynthesis.getVoices();voice=v.find(x=>/^cs/i.test(x.lang))||null}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function say(t){if(!G.snd||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='cs-CZ';if(voice)u.voice=voice;u.rate=.95;speechSynthesis.speak(u)}catch(e){}}
+const hush=()=>{try{speechSynthesis.cancel()}catch(e){}};
+let tt=null;function toast(h){const e=$('toast');e.innerHTML=h;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2600)}
+
+let V='players',sess=null,lastAct=Date.now();
+document.addEventListener('pointerdown',()=>{lastAct=Date.now()},true);
+setInterval(()=>{if(ME&&(V==='q'||V==='card'||V==='ch')&&document.visibilityState==='visible'&&Date.now()-lastAct<120000){const t=today();G.days[t]=(G.days[t]||0)+5;save()}},5000);
+
+/* ---------- body, řada dní, denní úkoly ---------- */
+const QUESTS={
+  ch:{t:'Zahraj denní výzvu',n:1,k:'ch'},
+  ok:{t:'Odpověz 20× správně',n:20,k:'ok'},
+  nw:{t:'Nauč se 5 nových vlajek',n:5,k:'new'},
+  rd:{t:'Dokonči 2 kola učení',n:2,k:'rounds'},
+  cap:{t:'Poznej 8 hlavních měst',n:8,k:'cap'},
+  sim:{t:'8× správně podobné vlajky',n:8,k:'sim'},
+  run:{t:'7 správných odpovědí v řadě',n:7,k:'best'}
+};
+function questsFor(day){const r=mulberry(day*977+3);const pool=shuffle(['ok','nw','rd','cap','sim','run'],r);return ['ch',pool[0],pool[1]]}
+function td(){const t=today();if(G.td.day!==t)G.td={day:t,ok:0,new:0,rounds:0,cap:0,sim:0,run:0,best:0,ch:0,q:{}};return G.td}
+function addPts(n){const t=today();G.pts[t]=(G.pts[t]||0)+n}
+function weekPts(g=G){const w=weekStart(today());let s=0;for(const[d,v]of Object.entries(g.pts))if(+d>=w&&+d<=today())s+=v;return s}
+function streakOf(g=G){return g.streak.last>=today()-1?g.streak.n:0}
+function markDay(){const t=today();if(G.streak.last===t)return;const n=(G.streak.last===t-1)?G.streak.n+1:1;G.streak.n=n;G.streak.last=t;G.streak.best=Math.max(G.streak.best||0,n);if(n>1)setTimeout(()=>toast(`<svg viewBox="0 0 24 24" fill="#E07A2E"><path d="M12 2c1 3-1 5-1 7 0 1.5 1 2.5 2 2.5 1.6 0 2.5-1.5 2-3.5 2.5 2 4 4.6 4 7.5A7 7 0 015 15.5C5 11 9 8.5 12 2z"/></svg> ${n}. den v řadě!`),400)}
+function checkQuests(){const T=td();const qs=questsFor(T.day);let got=0;
+  qs.forEach(id=>{const q=QUESTS[id];if(!T.q[id]&&(T[q.k]||0)>=q.n){T.q[id]=1;addPts(50);got++;toast(`${STAR} Úkol splněn: ${esc(q.t)} (+50)`)}});
+  if(!T.q.all&&qs.every(id=>T.q[id])){T.q.all=1;addPts(50);setTimeout(()=>toast(`${STAR} Všechny dnešní úkoly! (+50)`),2800)}
+  hud();save()}
+function hud(){if(!ME){$('wname').textContent='Vlajky světa';$('wdot').style.display='none';$('streak').textContent='0';$('pts').textContent='0';return}
+  $('wdot').style.display='';$('wdot').style.background=ME.col;$('wdot').textContent=ME.name.charAt(0).toUpperCase();$('wname').textContent=ME.name;
+  $('streak').textContent=streakOf();$('pts').textContent=weekPts()}
+
+/* ---------- výběr hráče ---------- */
+function players(){V='players';hush();sess=null;ME=null;hud();
+  const L=P.list.map(p=>{const g=loadG(p.id);const k=COUNTRIES.filter(x=>lvl(x.id,'flag',g)>=4).length;
+    return `<button class="pbtn" data-p="${p.id}"><span class="dot" style="background:${p.col}">${initial(p)}</span>${esc(p.name)}<small>umí ${k} vlajek · řada ${streakOf(g)}</small></button>`}).join('');
+  $('main').innerHTML=`<div class="players"><h2>Kdo hraje?</h2><div class="plist">${L}</div></div>`;
+  document.querySelectorAll('.pbtn').forEach(b=>b.onclick=()=>{usePlayer(b.dataset.p);home()});
+}
+$('who').onclick=()=>{if(V!=='players')players()};
+
+/* ---------- domů ---------- */
+const IC={
+ flag:'<svg viewBox="0 0 24 24" fill="none" stroke="#2F6FB8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/></svg>',
+ cap:'<svg viewBox="0 0 24 24" fill="none" stroke="#2E8B57" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/></svg>',
+ sim:'<svg viewBox="0 0 24 24" fill="none" stroke="#C2452D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="9" height="12" rx="1.5"/><rect x="12.5" y="6" width="9" height="12" rx="1.5"/><path d="M7 3v3M17 3v3"/></svg>',
+ alb:'<svg viewBox="0 0 24 24" fill="none" stroke="#8A5BB8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
+ brd:'<svg viewBox="0 0 24 24" fill="none" stroke="#C9952B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4zM7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4"/></svg>'
+};
+function home(){if(!ME)return players();V='home';hush();sess=null;hud();const T=td();save();
+  const t=today();const chd=G.ch[t];
+  const qs=questsFor(t).map(id=>{const q=QUESTS[id];const v=Math.min(T[q.k]||0,q.n);const ok=!!T.q[id];
+    return `<div class="quest${ok?' ok':''}"><span class="ck">${ok?CHECK:''}</span><span class="lbl">${esc(q.t)}</span><span class="n">${v}/${q.n}</span>${ok||q.n===1?'':`<div class="bar"><i style="width:${v/q.n*100}%;background:var(--ok)"></i></div>`}</div>`}).join('');
+  const kn=COUNTRIES.filter(x=>lvl(x.id)>=4).length,kc=COUNTRIES.filter(x=>lvl(x.id,'cap')>=4).length;
+  $('main').innerHTML=`<div class="scroll">
+   <button class="chal${chd?' done':''}" id="chal"><div class="t"><h2>Denní výzva</h2><p>${chd?`Dnes máš ${chd.score} bodů. Zítra bude nová.`:'10 vlajek, stejných pro všechny. Kdo bude nejrychlejší?'}</p></div><span class="go">${chd?'Výsledky':'Hrát'}</span></button>
+   <div class="quests"><h3 style="margin:0">Úkoly na dnes <span class="note" style="font-weight:400">· každý za 50 bodů</span></h3>${qs}</div>
+   <div class="modes">
+    <button class="mode" data-m="flag"><span class="ic" style="background:#E4EEFA">${IC.flag}</span><div><b>Učit se vlajky</b><span>Umíš ${kn} ze ${COUNTRIES.length}</span></div></button>
+    <button class="mode" data-m="cap"><span class="ic" style="background:#E3F4EA">${IC.cap}</span><div><b>Hlavní města</b><span>Umíš ${kc} ze ${COUNTRIES.length}</span></div></button>
+    <button class="mode" data-m="sim"><span class="ic" style="background:#FBE7E2">${IC.sim}</span><div><b>Podobné vlajky</b><span>Najdi rozdíl</span></div></button>
+    <button class="mode" data-m="brd"><span class="ic" style="background:#FBF1DC">${IC.brd}</span><div><b>Žebříček</b><span>Kdo vede tento týden</span></div></button>
+    <button class="mode" data-m="alb"><span class="ic" style="background:#F0E8F8">${IC.alb}</span><div><b>Album</b><span>Tvoje sbírka vlajek</span></div></button>
+   </div></div>`;
+  $('chal').onclick=()=>chd?chEnd(true):chStart();
+  document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='flag'||m==='cap')conts(m);else if(m==='sim')start('sim','W');else if(m==='brd')board();else album('EU')});
+}
+function topBack(label,extra=''){return `<div class="top"><button class="icon-btn" id="back" aria-label="Zpět">${BACK}</button>${label}${extra}</div>`}
+function contStats(c,mode='flag'){const L=inCont(c);let p=0,k=0,l=0;L.forEach(x=>{const v=lvl(x.id,mode);if(v>=5)p++;else if(v>=4)k++;else if(seen(x.id,mode))l++});return{n:L.length,p,k,l}}
+function inCont(c){return COUNTRIES.filter(x=>c==='W'||x.c===c)}
+function conts(mode){V='conts';
+  const tiles=[['W','Celý svět']].concat(CONT).map(([c,name])=>{const s=contStats(c,mode);const L=inCont(c).sort((a,b)=>rank(a.id)-rank(b.id)).slice(0,4);
+    const done=c!=='W'&&s.p+s.k===s.n;const w=v=>(v/s.n*100).toFixed(1)+'%';
+    return `<button class="tile${c==='W'?' world':''}" data-c="${c}"><div class="flags">${L.map(x=>flagImg(x.id)).join('')}</div><h2>${esc(name)}</h2>
+      <div class="sub">${done?`<span class="badge">${STAR} Celý kontinent!</span>`:`Umíš ${s.p+s.k} z ${s.n}`}</div>
+      <div class="bar"><i style="width:${w(s.p)};background:${c==='W'?'#fff':'var(--gold)'}"></i><i style="width:${w(s.k)};background:${c==='W'?'#BFD6F2':'var(--ok)'}"></i><i style="width:${w(s.l)};background:${c==='W'?'#7FA8DA':'#BFD6F2'}"></i></div></button>`}).join('');
+  $('main').innerHTML=topBack(`<h3 style="margin:0">${mode==='cap'?'Hlavní města':'Učit se vlajky'}</h3>`)+`<div class="scroll"><div class="home">${tiles}</div></div>`;
+  $('back').onclick=home;
+  document.querySelectorAll('.tile').forEach(b=>b.onclick=()=>start(mode,b.dataset.c));
+}
+
+/* ---------- sezení učení ---------- */
+function start(mode,c){sess={mode,c,q:0,step:0,N:mode==='sim'?10:G.len,ok:0,intro:0,pend:[],last:null,news:[],ups:[],run:0};
+  if(mode==='sim'){const el=SIMIDS.filter(id=>seen(id));sess.pool=el.length>=6?el:SIMIDS.slice()}
+  save();next()}
+function dirs(){return MODES[sess.mode==='cap'?'cap':'flag'].dirs}
+function dueItems(){const t=today();const out=[];inCont(sess.c).forEach(x=>{dirs().forEach(d=>{const o=get(x.id,d);if(o&&o.s>=1&&o.due<=t)out.push({id:x.id,d,o})})});
+  const pendIds=new Set(sess.pend.map(p=>p.id+p.d));return out.filter(e=>!pendIds.has(e.id+e.d)&&e.id!==sess.last).sort((a,b)=>a.o.due-b.o.due||a.o.s-b.o.s||Math.random()-.5)}
+function newOne(){const m=sess.mode;return inCont(sess.c).filter(x=>!seen(x.id,m)).sort((a,b)=>{
+  if(m==='cap'){const fa=lvl(a.id)>=2?0:1,fb=lvl(b.id)>=2?0:1;if(fa!==fb)return fa-fb;const sa=seen(a.id)?0:1,sb=seen(b.id)?0:1;if(sa!==sb)return sa-sb}
+  return rank(a.id)-rank(b.id)})[0]}
+function next(){
+  if(sess.q>=sess.N)return end();
+  if(sess.mode==='sim'){let id;do{id=sess.pool[Math.random()*sess.pool.length|0]}while(id===sess.last&&sess.pool.length>1);return ask(id,'f')}
+  const pi=sess.pend.findIndex(p=>p.at<=sess.step&&p.id!==sess.last);
+  if(pi>=0){const p=sess.pend.splice(pi,1)[0];return ask(p.id,p.d)}
+  const due=dueItems();const nw=newOne();
+  const wantNew=nw&&sess.intro<10&&sess.pend.length<3&&(due.length<4||(due.length<12&&Math.random()<.3));
+  if(wantNew)return card(nw.id);
+  if(due.length)return ask(due[0].id,due[0].d);
+  if(sess.pend.length){const p=sess.pend.shift();return ask(p.id,p.d)}
+  if(nw)return card(nw.id);
+  end(true);
+}
+function topBar(extra=''){const lab=sess.mode==='sim'?'Podobné vlajky':sess.mode==='ch'?'Denní výzva':(sess.mode==='cap'?'Města · ':'')+CNAME[sess.c];
+  return `<div class="top"><button class="icon-btn" id="back" aria-label="Domů">${BACK}</button><div class="prog"><i style="width:${(sess.q/sess.N*100).toFixed(1)}%"></i></div>${extra}<div class="pill" style="font-size:15px">${esc(lab)}</div></div>`}
+function bindBack(){$('back').onclick=()=>{clearInterval(chTimer);home()}}
+
+function card(id){V='card';const x=BY[id];sess.intro++;sess.step++;sess.news.push(id);sess.last=id;const cap=sess.mode==='cap';
+  $('main').innerHTML=topBar()+`<div class="cardv"><div class="new">${MODES[sess.mode].card}</div>${cap?`${flagImg(id,'sm')}<h2>${esc(x.name)}</h2><div class="cap">Hlavní město</div><div class="capbig">${esc(x.cap)}</div>`:`${flagImg(id)}<h2>${esc(x.name)}</h2><div class="cap">Hlavní město: <b>${esc(x.cap)}</b></div>`}
+   <div class="row"><button class="btn" id="later">Ještě ne</button><button class="btn pri" id="know">Zapamatuju si ${cap?'ho':'ji'}</button></div></div>`;
+  bindBack();say(cap?`${x.name}. Hlavní město ${x.cap}.`:`${x.name}. Hlavní město ${x.cap}.`);
+  const d=dirs()[0];const o=st(id,d);o.s=1;o.due=today();
+  if(!cap){td().new++;checkQuests()}else save();
+  $('know').onclick=()=>{sess.pend.push({id,d,at:sess.step});sess.last=null;next()};
+  $('later').onclick=()=>{sess.pend.push({id,d,at:sess.step+2});sess.last=null;next()};
+}
+
+function distractors(id,d,hard,r=Math.random){const x=BY[id];const pool=[];const add=a=>{if(a!==id&&BY[a]&&!pool.includes(a))pool.push(a)};
+  const capM=d==='c'||d==='k';
+  if(hard){const pre=capM?'c:':'';const cf=Object.entries(G.conf).filter(([k])=>k.startsWith(pre)&&(capM||!k.startsWith('c:'))&&k.replace('c:','').split('|').includes(id)).sort((a,b)=>b[1]-a[1]).map(([k])=>k.replace('c:','').split('|').find(y=>y!==id));
+    cf.forEach(add);if(!capM)shuffle([...(SIM[id]||[])],r).forEach(add)}
+  if(sess&&sess.mode==='sim')shuffle([...(SIM[id]||[])],r).forEach(add);
+  pool.splice(sess&&sess.mode==='sim'?3:hard?2:0);
+  const same=shuffle(COUNTRIES.filter(y=>y.c===x.c).map(y=>y.id),r);
+  // Lehčí otázky: přednost mají vlajky, které už viděla, aby nehádala mezi samými neznámými.
+  if(!hard&&r===Math.random)same.sort((a,b)=>(seen(b)?1:0)-(seen(a)?1:0));
+  same.forEach(add);shuffle(COUNTRIES.map(y=>y.id),r).forEach(add);
+  return pool.slice(0,3)}
+
+function qHTML(id,d,opts){const x=BY[id];
+  const P={f:[flagImg(id),'Který stát má tuhle vlajku?'],n:[`<div class="name">${esc(x.name)}</div>`,'Která vlajka patří tomuhle státu?'],
+    c:[`${flagImg(id,'sm')}<div class="name">${esc(x.name)}</div>`,'Jaké je hlavní město?'],k:[`<div class="name">${esc(x.cap)}</div>`,'Hlavní město kterého státu?']}[d];
+  const ob=opts.map(a=>d==='n'?`<button class="opt fl" data-a="${a}" aria-label="vlajka">${flagImg(a)}</button>`:`<button class="opt" data-a="${a}">${esc(d==='c'?BY[a].cap:BY[a].name)}</button>`).join('');
+  return `<div class="q"><div class="prompt"><div class="hint">${P[1]}</div>${P[0]}</div><div class="opts">${ob}</div><div class="fb" id="fb"></div></div>`}
+function fbHTML(id,d,ok,a,extra=''){const x=BY[id];
+  if(ok)return `<div class="t"><b>Správně!</b> ${esc(x.name)} · ${esc(x.cap)}${extra}</div>`;
+  const right=d==='c'?`Hlavní město státu <b>${esc(x.name)}</b> je <b>${esc(x.cap)}</b>.`:d==='k'?`<b>${esc(x.cap)}</b> je hlavní město státu <b>${esc(x.name)}</b>.`:`Tohle je <b>${esc(x.name)}</b>, hlavní město ${esc(x.cap)}.`;
+  const vs=(d==='f'||d==='n')?`<div class="vs"><div>${flagImg(id)}<div class="x">${esc(x.name)}</div></div><div>${flagImg(a)}<div class="x">${esc(BY[a].name)}</div></div></div>`:'';
+  return `${vs}<div class="t">${right}</div>`}
+function markOpts(id,b){document.querySelectorAll('.opt').forEach(z=>{if(z.dataset.a===id)z.classList.add('ok');else if(z===b)z.classList.add('bad');else z.classList.add('dim')})}
+
+function ask(id,d){V='q';sess.last=id;sess.step++;const x=BY[id];const o=get(id,d);const hard=!!(o&&o.s>=3);
+  const opts=shuffle([id,...distractors(id,d,hard)]);
+  $('main').innerHTML=topBar()+qHTML(id,d,opts);
+  bindBack();if(d==='n')say(x.name);if(d==='k')say(x.cap);
+  let done=false;
+  document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(done)return;done=true;const a=b.dataset.a;const ok=a===id;
+    markOpts(id,b);markDay();
+    const up=grade(id,d,ok,a);sess.q++;
+    const T=td();
+    if(ok){sess.ok++;T.ok++;T.run++;T.best=Math.max(T.best,T.run);if(d==='c'||d==='k')T.cap++;if(sess.mode==='sim')T.sim++;addPts(1)}else T.run=0;
+    const fb=$('fb');fb.className='fb on '+(ok?'ok':'bad');
+    fb.innerHTML=fbHTML(id,d,ok,a,up?` <span class="badge">${STAR} umíš líp</span>`:'')+`<button class="btn pri" id="nx">Dál</button>`;
+    if(ok){say('Správně. '+(d==='c'?x.cap:x.name));const tm=setTimeout(()=>{if($('nx'))next()},2400);$('nx').onclick=()=>{clearTimeout(tm);next()}}
+    else{say(d==='c'?`Hlavní město je ${x.cap}`:`To je ${x.name}`);$('nx').onclick=()=>next()}
+    checkQuests();
+  });
+}
+
+function grade(id,d,ok,ans){const t=today();
+  if(sess.mode==='sim'&&!(get(id,d)&&get(id,d).s>=1)){if(!ok)confAdd(id,ans,d);return false}
+  const o=st(id,d);const other=st(id,PAIR[d]);const s0=o.s;
+  if(ok){
+    if(o.s<=1){o.s=2;o.due=t+1}
+    else if(o.lw===t||o.lc===t){o.due=Math.max(o.due,t+1)}
+    else if(o.s===2){o.s=3;o.due=t+INTERVAL[3]}
+    else if(o.s===3){o.s=4;o.s4=t;o.due=t+INTERVAL[4]}
+    else if(o.s===4){if(t-o.s4>=14&&other.s>=4){o.s=5;o.due=t+INTERVAL[5]}else o.due=t+INTERVAL[4]}
+    else o.due=t+INTERVAL[5];
+    o.lc=t;
+    if((d==='f'||d==='c')&&o.s>=2&&other.s===0){other.s=1;other.due=t}
+  }else{
+    o.s=Math.max(1,o.s-1);if(o.s<4)o.s4=-1;o.lw=t;o.due=t;
+    if(sess.mode!=='sim')sess.pend.push({id,d,at:sess.step+3});
+    confAdd(id,ans,d);
+  }
+  if(o.s>s0&&o.s>=3)sess.ups.push(id);
+  return o.s>s0&&s0>=2;
+}
+function confAdd(id,ans,d){const k=(d==='c'||d==='k'?'c:':'')+[id,ans].sort().join('|');G.conf[k]=(G.conf[k]||0)+1}
+
+function end(empty){V='end';hush();const s=sess.mode==='sim'?null:contStats(sess.c,sess.mode==='cap'?'cap':'flag');
+  if(!empty&&sess.mode!=='sim'){td().rounds++}
+  const ups=[...new Set(sess.ups)];
+  $('main').innerHTML=`<div class="end"><h2>${empty?'Hotovo!':'Super práce!'}</h2><div class="big">${empty?'Pro dnešek máš všechno zopakované.':`${sess.ok} správně z ${sess.q}`}</div>
+   ${sess.news.length?`<div class="big">Nové</div><div class="mini">${sess.news.map(i=>flagImg(i)).join('')}</div>`:''}
+   ${ups.length?`<div class="big">Tyhle umíš líp</div><div class="mini">${ups.map(i=>flagImg(i)).join('')}</div>`:''}
+   ${s?`<div class="big">${esc(CNAME[sess.c])}: umíš ${s.p+s.k} z ${s.n}</div>`:''}
+   <div class="row"><button class="btn" id="h">Domů</button><button class="btn pri" id="m">Ještě kolo</button></div></div>`;
+  say(empty?'Hotovo. Pro dnešek máš všechno zopakované.':'Super práce!');
+  const {mode,c}=sess;$('h').onclick=home;$('m').onclick=()=>start(mode,c);checkQuests();
+}
+
+/* ---------- denní výzva ---------- */
+let chTimer=null;
+function chQuestions(day){const r=mulberry(day*7919+13);const ids=[];
+  const easy=shuffle(FIRST.slice(0,30),r).slice(0,3);easy.forEach(i=>ids.push(i));
+  shuffle(COUNTRIES.map(x=>x.id),r).forEach(i=>{if(ids.length<10&&!ids.includes(i))ids.push(i)});
+  const order=shuffle(ids,r);
+  return order.map((id,i)=>{const d=i%2?'n':'f';return {id,d,opts:shuffle([id,...distractors(id,d,false,r)],r)}})}
+function chStart(){const t=today();if(G.ch[t])return chEnd(true);
+  sess=null;sess={mode:'ch',q:0,N:10,ok:0,score:0,res:[],Q:chQuestions(t),day:t};markDay();save();chAsk()}
+function chAsk(){V='ch';const it=sess.Q[sess.q];if(!it)return chFinish();const {id,d,opts}=it;
+  $('main').innerHTML=topBar('<div class="timer" id="tm">0,0 s</div>')+qHTML(id,d,opts);bindBack();
+  const t0=performance.now();clearInterval(chTimer);chTimer=setInterval(()=>{const e=$('tm');if(e)e.textContent=((performance.now()-t0)/1000).toFixed(1).replace('.',',')+' s'},100);
+  let done=false;
+  document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(done)return;done=true;clearInterval(chTimer);const sec=(performance.now()-t0)/1000;const a=b.dataset.a;const ok=a===id;
+    markOpts(id,b);const pts=ok?100+Math.max(0,Math.round(50-sec*5)):0;sess.score+=pts;sess.res.push(ok?1:0);if(ok)sess.ok++;else confAdd(id,a,d);sess.q++;
+    const fb=$('fb');fb.className='fb on '+(ok?'ok':'bad');
+    fb.innerHTML=fbHTML(id,d,ok,a,ok?` · <b>+${pts}</b>`:'')+`<button class="btn pri" id="nx">${sess.q>=10?'Výsledek':'Dál'}</button>`;
+    const go=()=>{clearTimeout(tm);chAsk()};const tm=ok?setTimeout(go,1500):null;$('nx').onclick=go;save()});
+}
+function chFinish(){const t=sess.day;G.ch[t]={score:sess.score,ok:sess.ok,res:sess.res};addPts(Math.round(sess.score/10));td().ch=1;checkQuests();save();chEnd(false)}
+function chEnd(again){V='end';hush();const t=today();const me=G.ch[t];if(!me)return home();
+  const rows=P.list.map(p=>{const g=p.id===ME.id?G:loadG(p.id);return {p,c:g.ch[t]}}).sort((a,b)=>(b.c?b.c.score:-1)-(a.c?a.c.score:-1));
+  const sq=me.res.map(v=>v?'🟩':'🟥').join('');
+  const brd=rows.map((r,i)=>`<div class="brow${i===0&&r.c?' first':''}"><span class="pos">${r.c?i+1:'–'}</span><span class="dot" style="background:${r.p.col}">${initial(r.p)}</span><div><b>${esc(r.p.name)}</b><small>${r.c?`${r.c.ok} z 10 správně`:'ještě nehrál(a)'}</small></div><span class="pts">${r.c?r.c.score:''}</span></div>`).join('');
+  $('main').innerHTML=`<div class="end"><h2>Denní výzva</h2><div class="score">${me.score}</div><div class="big">${me.ok} z 10 správně</div><div class="sq">${sq}</div>
+   <div class="board" style="width:100%;max-width:520px">${brd}</div>
+   <div class="row"><button class="btn" id="h">Domů</button><button class="btn pri" id="sh">Poslat výsledek</button></div></div>`;
+  if(!again)say(`Máš ${me.score} bodů.`);
+  $('h').onclick=home;
+  $('sh').onclick=async()=>{const d=new Date((t-OFF)*864e5);const txt=`Vlajky světa · denní výzva ${d.getUTCDate()}. ${d.getUTCMonth()+1}.\n${ME.name}: ${me.score} bodů (${me.ok}/10)\n${sq}`;
+    try{if(navigator.share){await navigator.share({text:txt});return}}catch(e){return}
+    try{await navigator.clipboard.writeText(txt);toast('Výsledek je zkopírovaný.')}catch(e){toast('Sdílení tady nejde.')}};
+}
+
+/* ---------- žebříček ---------- */
+function board(){V='board';const t=today();
+  const rows=P.list.map(p=>{const g=p.id===ME.id?G:loadG(p.id);return {p,w:weekPts(g),s:streakOf(g),b:g.streak.best||0,k:COUNTRIES.filter(x=>lvl(x.id,'flag',g)>=4).length,c:COUNTRIES.filter(x=>lvl(x.id,'cap',g)>=4).length,ch:g.ch[t]}}).sort((a,b)=>b.w-a.w);
+  const brd=rows.map((r,i)=>`<div class="brow${i===0&&r.w>0?' first':''}"><span class="pos">${i+1}</span><span class="dot" style="background:${r.p.col}">${initial(r.p)}</span><div><b>${esc(r.p.name)}</b><small>řada ${r.s} ${r.s===1?'den':r.s>=2&&r.s<=4?'dny':'dní'} · umí ${r.k} vlajek a ${r.c} měst${r.ch?` · výzva ${r.ch.score}`:''}</small></div><span class="pts">${r.w}<small><br>bodů</small></span></div>`).join('');
+  $('main').innerHTML=topBack('<h3 style="margin:0">Žebříček tohoto týdne</h3>')+`<div class="scroll"><div class="board">${brd}</div>
+   <p class="note">Body: 1 za každou správnou odpověď, 50 za každý splněný denní úkol a 50 navíc za všechny tři. Denní výzva dá desetinu svých bodů. Týden začíná v pondělí. Kdo hraje každý den, sbírá nejvíc.</p></div>`;
+  $('back').onclick=home;
+}
+
+/* ---------- album ---------- */
+function album(c){V='album';
+  const tabs=CONT.map(([k,n])=>`<button class="tab${k===c?' on':''}" data-c="${k}">${esc(n)}</button>`).join('');
+  const L=inCont(c).slice().sort((a,b)=>a.name.localeCompare(b.name,'cs'));
+  const cells=L.map(x=>{const v=lvl(x.id),sn=seen(x.id);const cls=!sn?'unseen':v>=5?'proven':v>=4?'known':'learn';
+    return `<button class="al ${cls}" data-id="${x.id}">${flagImg(x.id,'',true)}<span>${sn?esc(x.name):'?'}</span>${v>=5?`<span class="star">${STAR}</span>`:''}</button>`}).join('');
+  const s=contStats(c);
+  $('main').innerHTML=`<div class="top"><button class="icon-btn" id="back" aria-label="Domů">${BACK}</button><div class="tabs">${tabs}</div></div>
+   <div class="hint" style="margin-bottom:10px;font-size:15px">Umíš ${s.p+s.k} z ${s.n}. Barevná = umíš, zlatý rámeček = umíš na jistotu.</div><div class="album">${cells}</div>`;
+  $('back').onclick=home;
+  document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>album(b.dataset.c));
+  document.querySelectorAll('.al').forEach(b=>b.onclick=()=>{const x=BY[b.dataset.id];if(!seen(x.id))return;say(x.name+'. Hlavní město '+x.cap);
+    b.querySelector('span').innerHTML=`<b>${esc(x.name)}</b><br>${esc(x.cap)}`});
+}
+
+/* ---------- pro rodiče ---------- */
+function holdBtn(el,ms,fn){let t=null;const on=()=>{el.classList.add('holding');clearTimeout(t);t=setTimeout(()=>{el.classList.remove('holding');fn()},ms)};const off=()=>{clearTimeout(t);el.classList.remove('holding')};el.addEventListener('pointerdown',on);['pointerup','pointerleave','pointercancel'].forEach(n=>el.addEventListener(n,off))}
+function parent(pid){V='parent';hush();clearInterval(chTimer);pid=pid||(ME&&ME.id)||P.list[0].id;const p=P.list.find(x=>x.id===pid);const g=p.id===(ME&&ME.id)?G:loadG(p.id);const t=today();
+  const tabs=P.list.map(x=>`<button class="tab${x.id===pid?' on':''}" data-p="${x.id}">${esc(x.name)}</button>`).join('');
+  const rows=CONT.concat([['W','Celkem']]).map(([c,n])=>{const L=inCont(c);const f=L.filter(x=>lvl(x.id,'flag',g)>=4).length,pp=L.filter(x=>lvl(x.id,'flag',g)>=5).length,l=L.filter(x=>seen(x.id,'flag',g)&&lvl(x.id,'flag',g)<4).length,cc=L.filter(x=>lvl(x.id,'cap',g)>=4).length;
+    return `<tr${c==='W'?' style="font-weight:700"':''}><td>${esc(n)}</td><td>${L.length}</td><td>${l}</td><td>${f}</td><td>${pp}</td><td>${cc}</td></tr>`}).join('');
+  const pairs=Object.entries(g.conf).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,v])=>{const cap=k.startsWith('c:');const [a,b]=k.replace('c:','').split('|');return `<div class="pair">${flagImg(a)}${esc(cap?BY[a].cap:BY[a].name)} × ${flagImg(b)}${esc(cap?BY[b].cap:BY[b].name)}<span style="margin-left:auto;color:var(--ink2)">${v}×</span></div>`}).join('')||'<div class="note">Zatím nic.</div>';
+  const ds=[];for(let i=6;i>=0;i--)ds.push([t-i,Math.round((g.days[t-i]||0)/60)]);const mx=Math.max(10,...ds.map(d=>d[1]));
+  const dn=['ne','po','út','st','čt','pá','so'];
+  const bars=ds.map(([d,m])=>`<div><span>${m}</span><i style="height:${(m/mx*80).toFixed(0)}%"></i><span>${dn[new Date((d-OFF)*864e5+12*36e5).getUTCDay()]}</span></div>`).join('');
+  $('main').innerHTML=`<div class="top"><button class="icon-btn" id="back" aria-label="Zavřít">${BACK}</button><h3 style="margin:0;flex:1">Pro rodiče</h3></div>
+  <div class="tabs" style="flex:0 0 auto;margin-bottom:12px">${tabs}</div>
+  <div class="scroll par">
+   <section><h2>Co umí: ${esc(p.name)}</h2><table><tr><th>Kontinent</th><th>Států</th><th>Učí se</th><th>Umí</th><th>Jistě</th><th>Města</th></tr>${rows}</table>
+   <p class="note" style="margin-top:10px">Umí: správně v obou směrech, i mezi podobnými vlajkami. Jistě: navíc správně i po 14 dnech. Města: hlavní města, která umí. Řada dní ${streakOf(g)}, nejdelší ${g.streak.best||0}.</p></section>
+   <section><h2>Co si plete</h2><div class="pairs">${pairs}</div></section>
+   <section><h2>Minuty hraní za 7 dní</h2><div class="days">${bars}</div></section>
+   <section><h2>Nastavení pro ${esc(p.name)}</h2>
+    <div class="set">Délka kola<span class="seg" id="len">${[10,20,30].map(n=>`<button data-n="${n}" class="${g.len===n?'on':''}">${n} otázek</button>`).join('')}</span></div>
+    <div class="set">Čtení nahlas<span class="seg" id="snd"><button data-v="1" class="${g.snd?'on':''}">Zapnuto</button><button data-v="0" class="${g.snd?'':'on'}">Vypnuto</button></span></div>
+    <div class="set">Jméno<button class="btn" id="ren" style="font-size:16px;padding:10px 14px">Přejmenovat</button></div>
+    <div class="set">Začít znovu od nuly<button class="btn" id="rst" style="font-size:16px;padding:10px 14px;color:var(--bad)">Smazat postup</button></div>
+   </section>
+   <section><h2>Všichni hráči</h2>
+    <div class="set">Nový hráč<button class="btn" id="add" style="font-size:16px;padding:10px 14px">Přidat hráče</button></div>
+    <div class="set">Záloha všech hráčů<span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="exp" style="font-size:16px;padding:10px 14px">Uložit do souboru</button><label class="btn" style="font-size:16px;padding:10px 14px">Obnovit<input type="file" id="imp" accept="application/json,.json" hidden></label></span></div>
+    <p class="note">Postup se ukládá jen v tomhle zařízení. Na iPhonu a iPadu si každý vede vlastní postup. Výsledky denní výzvy si můžete poslat tlačítkem Poslat výsledek.</p>
+   </section></div>`;
+  const put=fn=>{const gg=p.id===(ME&&ME.id)?G:loadG(p.id);fn(gg);localStorage.setItem('vlajky2:'+p.id,JSON.stringify(gg));parent(pid)};
+  document.querySelectorAll('.tabs .tab').forEach(b=>b.onclick=()=>parent(b.dataset.p));
+  document.querySelectorAll('#len button').forEach(b=>b.onclick=()=>put(gg=>gg.len=+b.dataset.n));
+  document.querySelectorAll('#snd button').forEach(b=>b.onclick=()=>put(gg=>gg.snd=+b.dataset.v));
+  $('ren').onclick=()=>{const n=(prompt('Nové jméno',p.name)||'').trim();if(n){p.name=n.slice(0,20);saveP();hud();parent(pid)}};
+  $('rst').onclick=()=>{if(confirm(`Opravdu smazat celý postup hráče ${p.name}? Nejde to vrátit.`)){const keep={snd:g.snd,len:g.len};const ng=Object.assign(newG(),keep);if(ME&&ME.id===p.id)G=ng;localStorage.setItem('vlajky2:'+p.id,JSON.stringify(ng));hud();parent(pid)}};
+  $('add').onclick=()=>{const n=(prompt('Jméno nového hráče')||'').trim();if(!n)return;const cols=['#8A5BB8','#D9822B','#1E8A8A','#B84B4B','#5B6BB8'];const id='h'+Date.now().toString(36);P.list.push({id,name:n.slice(0,20),col:cols[P.list.length%cols.length]});saveP();parent(id)};
+  $('exp').onclick=()=>{const all={v:2,players:P,data:Object.fromEntries(P.list.map(x=>[x.id,x.id===(ME&&ME.id)?G:loadG(x.id)]))};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(all)],{type:'application/json'}));a.download='vlajky-zaloha-'+new Date().toISOString().slice(0,10)+'.json';a.click()};
+  $('imp').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(tx=>{const s=JSON.parse(tx);if(!s||s.v!==2||!s.players||!s.data)throw 0;P=s.players;P.cur=ME?ME.id:null;saveP();Object.entries(s.data).forEach(([k,v])=>localStorage.setItem('vlajky2:'+k,JSON.stringify(v)));if(ME)G=loadG(ME.id);alert('Postup obnoven.');parent()}).catch(()=>alert('Soubor se nepodařilo načíst.'))};
+  $('back').onclick=()=>ME?home():players();
+}
+holdBtn($('gear'),1200,()=>{if(V!=='parent')parent()});
+
+window.__dbg={get G(){return G},get sess(){return sess},get P(){return P},setOff(n){OFF=n;localStorage.setItem('vlajky-off',n);if(ME){G=loadG(ME.id)}hud()},lvl,st,next,home,start,usePlayer,chStart,questsFor,weekPts};
+if(P.cur&&P.list.some(p=>p.id===P.cur)){usePlayer(P.cur);home()}else players();
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js');
+</script>
+</body></html>
