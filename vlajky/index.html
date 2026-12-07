@@ -274,7 +274,7 @@ const weekStart=d=>d-((d+3)%7);
 const newG=()=>({v:2,it:{},conf:{},days:{},streak:{last:-9,n:0,best:0},pts:{},ch:{},td:{},snd:1,len:20});
 function loadG(pid){try{const s=JSON.parse(localStorage.getItem('vlajky2:'+pid)||'null');if(s&&s.v===2)return Object.assign(newG(),s)}catch(e){}return newG()}
 let G=newG(),ME=null;
-const save=()=>{if(ME)try{localStorage.setItem('vlajky2:'+ME.id,JSON.stringify(G))}catch(e){}};
+const save=()=>{if(ME){try{localStorage.setItem('vlajky2:'+ME.id,JSON.stringify(G))}catch(e){}markDirty()}};
 function usePlayer(pid){ME=P.list.find(p=>p.id===pid);P.cur=pid;saveP();G=loadG(pid);hud()}
 
 const get=(id,d,g=G)=>(g.it[id]&&g.it[id][d])||null;
@@ -321,6 +321,42 @@ function checkQuests(){const T=td();const qs=questsFor(T.day);let got=0;
 function hud(){if(!ME){$('wname').textContent='Vlajky světa';$('wdot').style.display='none';$('streak').textContent='0';$('pts').textContent='0';return}
   $('wdot').style.display='';$('wdot').style.background=ME.col;$('wdot').textContent=ME.name.charAt(0).toUpperCase();$('wname').textContent=ME.name;
   $('streak').textContent=streakOf();$('pts').textContent=weekPts()}
+
+/* ---------- společný žebříček (Google tabulka) ---------- */
+// Každé zařízení posílá denní souhrn každého hráče. Žebříček sečte všechna zařízení.
+const SYNC_URL='https://script.google.com/macros/s/AKfycbz-Nl1aFAqiV8iWC-NDORr9jBX0fOlA8Ecx53JLTsBP07_KUngqFF4Ds2eEq3fwFB-M/exec';
+const DEV=(()=>{let d=localStorage.getItem('vlajky-dev');if(!d){d=Math.random().toString(36).slice(2,10);localStorage.setItem('vlajky-dev',d)}return d})();
+let REM={t:0,rows:[]};try{REM=JSON.parse(localStorage.getItem('vlajky-remote')||'null')||REM}catch(e){}
+let syncState='',pushT=null,pulling=null;
+function markDirty(){if(!ME||!SYNC_URL.startsWith('http'))return;let d={};try{d=JSON.parse(localStorage.getItem('vlajky-dirty')||'{}')}catch(e){}
+  (d[ME.id]=d[ME.id]||{})[today()]=1;localStorage.setItem('vlajky-dirty',JSON.stringify(d));clearTimeout(pushT);pushT=setTimeout(push,2500)}
+function rowFor(pid,day){const p=P.list.find(x=>x.id===pid);if(!p)return null;const g=ME&&pid===ME.id?G:loadG(pid);const c=g.ch[day];
+  return {day,pid,name:p.name,col:p.col,dev:DEV,pts:g.pts[day]||0,chScore:c?c.score:-1,chOk:c?c.ok:-1,chRes:c?c.res.map(v=>v?'o':'x').join(''):'',
+    streak:g.streak.last>=day-1?g.streak.n:0,known:COUNTRIES.filter(x=>lvl(x.id,'flag',g)>=4).length,cap:COUNTRIES.filter(x=>lvl(x.id,'cap',g)>=4).length}}
+async function push(keep){if(!SYNC_URL.startsWith('http')||!navigator.onLine)return;let d={};try{d=JSON.parse(localStorage.getItem('vlajky-dirty')||'{}')}catch(e){}
+  const rows=[];Object.entries(d).forEach(([pid,days])=>Object.keys(days).forEach(day=>{const r=rowFor(pid,+day);if(r)rows.push(r)}));if(!rows.length)return;
+  try{const res=await fetch(SYNC_URL,{method:'POST',body:JSON.stringify({rows:rows.slice(0,20)}),keepalive:!!keep});const j=await res.json();
+    if(j&&j.ok){const now=JSON.parse(localStorage.getItem('vlajky-dirty')||'{}');rows.slice(0,20).forEach(r=>{if(now[r.pid]){delete now[r.pid][r.day];if(!Object.keys(now[r.pid]).length)delete now[r.pid]}});
+      localStorage.setItem('vlajky-dirty',JSON.stringify(now));if(rows.length>20)push()}}catch(e){}}
+function pull(){if(!SYNC_URL.startsWith('http'))return Promise.resolve(false);if(pulling)return pulling;syncState='nacitam';
+  pulling=fetch(SYNC_URL+'?from='+(weekStart(today())-1)).then(r=>r.json()).then(j=>{if(j&&j.ok){REM={t:Date.now(),rows:j.rows||[]};localStorage.setItem('vlajky-remote',JSON.stringify(REM));syncState='ok';return true}throw 0})
+    .catch(()=>{syncState='chyba';return false}).finally(()=>{pulling=null});return pulling}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')push(true);else{push();pull()}});
+window.addEventListener('online',()=>{push();pull()});
+// Souhrn hráčů pro žebříček: místní hráči z tohoto zařízení + řádky z ostatních zařízení.
+function allStats(){const t=today(),w=weekStart(t);const M={};
+  P.list.forEach(p=>{const g=ME&&p.id===ME.id?G:loadG(p.id);M[p.id]={p,w:weekPts(g),s:streakOf(g),k:COUNTRIES.filter(x=>lvl(x.id,'flag',g)>=4).length,c:COUNTRIES.filter(x=>lvl(x.id,'cap',g)>=4).length,ch:g.ch[t]||null}});
+  (REM.rows||[]).forEach(r=>{if(r.dev===DEV)return;const day=+r.day;let m=M[r.pid];
+    if(!m){m=M[r.pid]={p:{id:r.pid,name:String(r.name||'?'),col:/^#[0-9a-fA-F]{6}$/.test(r.col)?r.col:'#888780'},w:0,s:0,k:0,c:0,ch:null}}
+    if(day>=w&&day<=t)m.w+=Number(r.pts)||0;
+    if(day>=t-1)m.s=Math.max(m.s,Number(r.streak)||0);
+    m.k=Math.max(m.k,Number(r.known)||0);m.c=Math.max(m.c,Number(r.cap)||0);
+    if(day===t&&Number(r.chScore)>=0&&(!m.ch||Number(r.chScore)>m.ch.score))m.ch={score:Number(r.chScore),ok:Number(r.chOk),res:String(r.chRes||'').split('').map(x=>x==='o'?1:0)}});
+  return Object.values(M)}
+function syncNote(){if(!SYNC_URL.startsWith('http'))return '';if(syncState==='nacitam')return 'Načítám výsledky z ostatních zařízení…';
+  if(syncState==='chyba')return 'Bez internetu. Ukazuju poslední známé výsledky z ostatních zařízení.';
+  return REM.t?'Výsledky ze všech zařízení.':''}
+function refreshAfterPull(view,fn){pull().then(ch=>{if(V===view)fn()})}
 
 /* ---------- výběr hráče ---------- */
 function players(){V='players';hush();sess=null;ME=null;hud();
@@ -506,27 +542,29 @@ function chAsk(){V='ch';const it=sess.Q[sess.q];if(!it)return chFinish();const {
     const go=()=>{clearTimeout(tm);chAsk()};const tm=ok?setTimeout(go,1500):null;$('nx').onclick=go;save()});
 }
 function chFinish(){const t=sess.day;G.ch[t]={score:sess.score,ok:sess.ok,res:sess.res};addPts(Math.round(sess.score/10));td().ch=1;checkQuests();save();chEnd(false)}
-function chEnd(again){V='end';hush();const t=today();const me=G.ch[t];if(!me)return home();
-  const rows=P.list.map(p=>{const g=p.id===ME.id?G:loadG(p.id);return {p,c:g.ch[t]}}).sort((a,b)=>(b.c?b.c.score:-1)-(a.c?a.c.score:-1));
+function chEnd(again,noPull){V='chend';hush();const t=today();const me=G.ch[t];if(!me)return home();
+  const rows=allStats().map(s=>({p:s.p,c:s.ch})).sort((a,b)=>(b.c?b.c.score:-1)-(a.c?a.c.score:-1));
   const sq=me.res.map(v=>v?'🟩':'🟥').join('');
   const brd=rows.map((r,i)=>`<div class="brow${i===0&&r.c?' first':''}"><span class="pos">${r.c?i+1:'–'}</span><span class="dot" style="background:${r.p.col}">${initial(r.p)}</span><div><b>${esc(r.p.name)}</b><small>${r.c?`${r.c.ok} z 10 správně`:'ještě nehrál(a)'}</small></div><span class="pts">${r.c?r.c.score:''}</span></div>`).join('');
   $('main').innerHTML=`<div class="end"><h2>Denní výzva</h2><div class="score">${me.score}</div><div class="big">${me.ok} z 10 správně</div><div class="sq">${sq}</div>
-   <div class="board" style="width:100%;max-width:520px">${brd}</div>
+   <div class="board" style="width:100%;max-width:520px">${brd}</div><p class="note">${syncNote()}</p>
    <div class="row"><button class="btn" id="h">Domů</button><button class="btn pri" id="sh">Poslat výsledek</button></div></div>`;
   if(!again)say(`Máš ${me.score} bodů.`);
   $('h').onclick=home;
   $('sh').onclick=async()=>{const d=new Date((t-OFF)*864e5);const txt=`Vlajky světa · denní výzva ${d.getUTCDate()}. ${d.getUTCMonth()+1}.\n${ME.name}: ${me.score} bodů (${me.ok}/10)\n${sq}`;
     try{if(navigator.share){await navigator.share({text:txt});return}}catch(e){return}
     try{await navigator.clipboard.writeText(txt);toast('Výsledek je zkopírovaný.')}catch(e){toast('Sdílení tady nejde.')}};
+  if(!noPull){push();refreshAfterPull('chend',()=>chEnd(true,true))}
 }
 
 /* ---------- žebříček ---------- */
-function board(){V='board';const t=today();
-  const rows=P.list.map(p=>{const g=p.id===ME.id?G:loadG(p.id);return {p,w:weekPts(g),s:streakOf(g),b:g.streak.best||0,k:COUNTRIES.filter(x=>lvl(x.id,'flag',g)>=4).length,c:COUNTRIES.filter(x=>lvl(x.id,'cap',g)>=4).length,ch:g.ch[t]}}).sort((a,b)=>b.w-a.w);
+function board(noPull){V='board';const t=today();
+  const rows=allStats().sort((a,b)=>b.w-a.w);
   const brd=rows.map((r,i)=>`<div class="brow${i===0&&r.w>0?' first':''}"><span class="pos">${i+1}</span><span class="dot" style="background:${r.p.col}">${initial(r.p)}</span><div><b>${esc(r.p.name)}</b><small>řada ${r.s} ${r.s===1?'den':r.s>=2&&r.s<=4?'dny':'dní'} · umí ${r.k} vlajek a ${r.c} měst${r.ch?` · výzva ${r.ch.score}`:''}</small></div><span class="pts">${r.w}<small><br>bodů</small></span></div>`).join('');
   $('main').innerHTML=topBack('<h3 style="margin:0">Žebříček tohoto týdne</h3>')+`<div class="scroll"><div class="board">${brd}</div>
-   <p class="note">Body: 1 za každou správnou odpověď, 50 za každý splněný denní úkol a 50 navíc za všechny tři. Denní výzva dá desetinu svých bodů. Týden začíná v pondělí. Kdo hraje každý den, sbírá nejvíc.</p></div>`;
+   <p class="note">Body: 1 za každou správnou odpověď, 50 za každý splněný denní úkol a 50 navíc za všechny tři. Denní výzva dá desetinu svých bodů. Týden začíná v pondělí. Kdo hraje každý den, sbírá nejvíc.</p><p class="note">${syncNote()}</p></div>`;
   $('back').onclick=home;
+  if(!noPull){push();refreshAfterPull('board',()=>board(true))}
 }
 
 /* ---------- album ---------- */
@@ -570,7 +608,7 @@ function parent(pid){V='parent';hush();clearInterval(chTimer);pid=pid||(ME&&ME.i
    <section><h2>Všichni hráči</h2>
     <div class="set">Nový hráč<button class="btn" id="add" style="font-size:16px;padding:10px 14px">Přidat hráče</button></div>
     <div class="set">Záloha všech hráčů<span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="exp" style="font-size:16px;padding:10px 14px">Uložit do souboru</button><label class="btn" style="font-size:16px;padding:10px 14px">Obnovit<input type="file" id="imp" accept="application/json,.json" hidden></label></span></div>
-    <p class="note">Postup se ukládá jen v tomhle zařízení. Na iPhonu a iPadu si každý vede vlastní postup. Výsledky denní výzvy si můžete poslat tlačítkem Poslat výsledek.</p>
+    <p class="note">Postup v učení se ukládá jen v tomhle zařízení. Do společného žebříčku se posílají jména hráčů, body, výsledek denní výzvy, řada dní a počet naučených vlajek a měst.</p>
    </section></div>`;
   const put=fn=>{const gg=p.id===(ME&&ME.id)?G:loadG(p.id);fn(gg);localStorage.setItem('vlajky2:'+p.id,JSON.stringify(gg));parent(pid)};
   document.querySelectorAll('.tabs .tab').forEach(b=>b.onclick=()=>parent(b.dataset.p));
@@ -585,8 +623,9 @@ function parent(pid){V='parent';hush();clearInterval(chTimer);pid=pid||(ME&&ME.i
 }
 holdBtn($('gear'),1200,()=>{if(V!=='parent')parent()});
 
-window.__dbg={get G(){return G},get sess(){return sess},get P(){return P},setOff(n){OFF=n;localStorage.setItem('vlajky-off',n);if(ME){G=loadG(ME.id)}hud()},lvl,st,next,home,start,usePlayer,chStart,questsFor,weekPts};
+window.__dbg={push,pull,allStats,get REM(){return REM},DEV,get G(){return G},get sess(){return sess},get P(){return P},setOff(n){OFF=n;localStorage.setItem('vlajky-off',n);if(ME){G=loadG(ME.id)}hud()},lvl,st,next,home,start,usePlayer,chStart,questsFor,weekPts};
 if(P.cur&&P.list.some(p=>p.id===P.cur)){usePlayer(P.cur);home()}else players();
+setTimeout(()=>{push();pull()},1500);
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js');
 </script>
 </body></html>

@@ -8,7 +8,7 @@ Hra pro iPad, ve které se dítě učí vlajky všech 197 států světa po kont
 - **Denní výzva:** 10 vlajek, každý den jiných a pro všechny stejných. Body za správnou odpověď a za rychlost, jeden pokus denně. Výsledek se dá poslat zprávou.
 - **Úkoly na dnes:** tři úkoly denně, každý za 50 bodů, za všechny tři 50 navíc.
 - **Řada dní:** kolik dní v řadě hráč hrál.
-- **Žebříček:** body za tento týden (od pondělí). Body jsou hlavně za snahu, takže může vyhrát i ten, kdo zatím umí méně.
+- **Žebříček:** body za tento týden (od pondělí) ze všech zařízení. Body jsou hlavně za snahu, takže může vyhrát i ten, kdo zatím umí méně.
 
 ## Jak se hraje
 
@@ -25,7 +25,7 @@ Každý stát má v každém směru stupeň 0 až 5. Správná odpověď posune 
 
 ## Pro rodiče
 
-Podržením ozubeného kolečka se otevře přehled: co dítě umí po kontinentech, co si plete, minuty hraní za týden, délka kola, čtení nahlas, záloha postupu a smazání postupu. Postup se ukládá jen v zařízení. Hra funguje na iPadu i iPhonu, na výšku i na šířku.
+Podržením ozubeného kolečka se otevře přehled: co dítě umí po kontinentech, co si plete, minuty hraní za týden, délka kola, čtení nahlas, záloha postupu a smazání postupu. Postup v učení se ukládá jen v zařízení. Do společného žebříčku (Google tabulka rodiče) se posílá denní souhrn: jméno hráče, body, výsledek výzvy, řada dní a počet naučených vlajek a měst. Bez internetu hra funguje dál a souhrn odešle později. Hra funguje na iPadu i iPhonu, na výšku i na šířku.
 
 ## Zdroje
 
